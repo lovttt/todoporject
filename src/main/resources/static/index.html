@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>待办事项维护</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .batch-actions {
+            padding: 15px 25px;
+            background: #fff3cd;
+            border-bottom: 1px solid #eee;
+            display: none;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .batch-actions.show {
+            display: flex;
+        }
+
+        .batch-actions span {
+            color: #856404;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .batch-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .batch-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .batch-delete:hover {
+            background: #c82333;
+        }
+
+        .batch-clear {
+            background: #6c757d;
+            color: white;
+        }
+
+        .batch-clear:hover {
+            background: #5a6268;
+        }
+
+        .input-section {
+            padding: 25px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button.add-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button.add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button.add-btn:active {
+            transform: translateY(0);
+        }
+
+        .todo-toolbar {
+            padding: 15px 25px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .select-all-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #666;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .select-all-checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .page-size-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .page-size-select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            color: #333;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .page-size-select:hover {
+            border-color: #667eea;
+        }
+
+        .page-size-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+        }
+
+        .stats {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .todo-list {
+            padding: 25px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .todo-item:hover {
+            background: #e9ecef;
+        }
+
+        .todo-item.completed {
+            background: #e8f5e9;
+        }
+
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .todo-item.selected {
+            border: 2px solid #667eea;
+            background: #f0f3ff;
+        }
+
+        .select-checkbox {
+            width: 20px;
+            height: 20px;
+            margin-right: 15px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .todo-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .todo-text {
+            flex: 1;
+            font-size: 16px;
+            color: #333;
+            word-break: break-word;
+            cursor: pointer;
+        }
+
+        .todo-text.editing {
+            display: none;
+        }
+
+        .edit-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 2px solid #667eea;
+            border-radius: 4px;
+            font-size: 16px;
+            display: none;
+        }
+
+        .edit-input.active {
+            display: block;
+        }
+
+        .todo-time {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #999;
+        }
+
+        .time-label {
+            font-weight: 500;
+            color: #999;
+        }
+
+        .time-value {
+            color: #666;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            margin-left: 10px;
+        }
+
+        .edit-btn {
+            padding: 6px 12px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .edit-btn:hover {
+            background: #357abd;
+        }
+
+        .save-btn {
+            padding: 6px 12px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: none;
+        }
+
+        .save-btn.active {
+            display: block;
+        }
+
+        .cancel-btn {
+            padding: 6px 12px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: none;
+        }
+
+        .cancel-btn.active {
+            display: block;
+        }
+
+        .delete-btn {
+            padding: 8px 16px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: #ff6b81;
+            transform: scale(1.05);
+        }
+
+        .completed-btn {
+            padding: 8px 16px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .completed-btn:hover {
+            background: #218838;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .pagination {
+            padding: 20px 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            border-top: 1px solid #eee;
+        }
+
+        .pagination button {
+            padding: 8px 16px;
+            border: 1px solid #dee2e6;
+            background: white;
+            color: #333;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination .current-page {
+            padding: 8px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .pagination .page-info {
+            color: #666;
+            font-size: 14px;
+            margin: 0 10px;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                border-radius: 0;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            button.add-btn {
+                width: 100%;
+            }
+
+            .todo-toolbar {
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>待办事项维护</h1>
+        </div>
+
+        <div class="batch-actions" id="batchActions">
+            <span>✓ 已选择 <strong id="selectedCount">0</strong> 项</span>
+            <button class="batch-btn batch-delete" onclick="batchDelete()">批量删除</button>
+            <button class="batch-btn batch-clear" onclick="clearSelection()">取消选择</button>
+        </div>
+
+        <div class="input-section">
+            <div class="input-group">
+                <input type="text" id="todoInput" placeholder="输入新的待办事项..." onkeypress="handleKeyPress(event)">
+                <button class="add-btn" onclick="addTodo()">添加</button>
+            </div>
+        </div>
+
+        <div class="todo-toolbar">
+            <div class="toolbar-left">
+                <label class="select-all-label">
+                    <input type="checkbox" class="select-all-checkbox" id="selectAll" onchange="toggleSelectAll()">
+                    全选
+                </label>
+                <label class="page-size-label">
+                    每页
+                    <select id="pageSizeSelect" onchange="changePageSize()" class="page-size-select">
+                        <option value="5">5条</option>
+                        <option value="10">10条</option>
+                        <option value="20">20条</option>
+                    </select>
+                </label>
+            </div>
+            <span class="stats" id="stats">0 个待办事项</span>
+        </div>
+
+        <div class="todo-list" id="todoList">
+            <div class="loading">加载中...</div>
+        </div>
+
+        <div class="pagination" id="pagination">
+            <button onclick="goToPage(0)" id="firstPage" disabled>首页</button>
+            <button onclick="goToPage(currentPage - 1)" id="prevPage" disabled>上一页</button>
+            <span class="page-info">第 <span id="pageNum">1</span> 页 / 共 <span id="totalPages">1</span> 页</span>
+            <button onclick="goToPage(currentPage + 1)" id="nextPage" disabled>下一页</button>
+            <button onclick="goToPage(totalPages - 1)" id="lastPage" disabled>末页</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/todos';
+        let selectedTodos = new Set();
+        let currentPage = 0;
+        let totalPages = 1;
+        let pageSize = 5;
+        let allTodos = [];
+
+        function loadTodos() {
+            fetch(`${API_URL}?page=${currentPage}&size=${pageSize}`)
+                .then(response => response.json())
+                .then(data => {
+                    allTodos = data.todos;
+                    totalPages = data.totalPages;
+                    currentPage = data.currentPage;
+                    renderTodos(allTodos);
+                    updatePagination();
+                    updateStats(data.totalItems, data.todos);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    document.getElementById('todoList').innerHTML = '<div class="loading">加载失败</div>';
+                });
+        }
+
+        function renderTodos(todos) {
+            const todoList = document.getElementById('todoList');
+            const selectAllCheckbox = document.getElementById('selectAll');
+
+            if (todos.length === 0) {
+                todoList.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                        <p>暂无待办事项，添加一个吧！</p>
+                    </div>
+                `;
+                selectAllCheckbox.checked = false;
+                return;
+            }
+
+            const allSelected = todos.length > 0 && todos.every(todo => selectedTodos.has(todo.id));
+            selectAllCheckbox.checked = allSelected;
+
+            todoList.innerHTML = todos.map(todo => `
+                <div class="todo-item ${todo.completed ? 'completed' : ''} ${selectedTodos.has(todo.id) ? 'selected' : ''}" data-id="${todo.id}">
+                    <input type="checkbox" class="select-checkbox" ${selectedTodos.has(todo.id) ? 'checked' : ''} onchange="toggleSelection(${todo.id})">
+                    <div class="todo-content">
+                        <span class="todo-text" onclick="startEdit(${todo.id}, '${escapeHtml(todo.title)}')">${escapeHtml(todo.title)}</span>
+                        <input type="text" class="edit-input" id="edit-input-${todo.id}" value="${escapeHtml(todo.title)}">
+                        <div class="todo-time">
+                            <span><span class="time-label">创建:</span> <span class="time-value">${formatDateTime(todo.createdAt)}</span></span>
+                            <span><span class="time-label">更新:</span> <span class="time-value">${formatDateTime(todo.updatedAt)}</span></span>
+                        </div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="edit-btn" onclick="startEdit(${todo.id}, '${escapeHtml(todo.title)}')">编辑</button>
+                        <button class="save-btn" onclick="saveEdit(${todo.id})">保存</button>
+                        <button class="cancel-btn" onclick="cancelEdit(${todo.id}, '${escapeHtml(todo.title)}')">取消</button>
+                        <button class="completed-btn" onclick="toggleComplete(${todo.id})">
+                            ${todo.completed ? '未完成' : '完成'}
+                        </button>
+                        <button class="delete-btn" onclick="deleteTodo(${todo.id})">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStats(total, todos) {
+            const completed = todos.filter(t => t.completed).length;
+            const pending = todos.length - completed;
+            document.getElementById('stats').textContent = `共 ${total} 项 · ${pending} 待完成 · ${completed} 已完成`;
+        }
+
+        function updatePagination() {
+            document.getElementById('pageNum').textContent = currentPage + 1;
+            document.getElementById('totalPages').textContent = totalPages;
+
+            document.getElementById('firstPage').disabled = currentPage === 0;
+            document.getElementById('prevPage').disabled = currentPage === 0;
+            document.getElementById('nextPage').disabled = currentPage >= totalPages - 1;
+            document.getElementById('lastPage').disabled = currentPage >= totalPages - 1;
+        }
+
+        function goToPage(page) {
+            if (page >= 0 && page < totalPages) {
+                currentPage = page;
+                selectedTodos.clear();
+                updateBatchActions();
+                loadTodos();
+            }
+        }
+
+        function changePageSize() {
+            const select = document.getElementById('pageSizeSelect');
+            pageSize = parseInt(select.value);
+            currentPage = 0;
+            selectedTodos.clear();
+            updateBatchActions();
+            loadTodos();
+        }
+
+        function addTodo() {
+            const input = document.getElementById('todoInput');
+            const title = input.value.trim();
+
+            if (!title) {
+                alert('请输入待办事项内容');
+                return;
+            }
+
+            fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ title: title })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                return response.json();
+            })
+            .then(() => {
+                input.value = '';
+                loadTodos();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('添加失败: ' + error.message);
+            });
+        }
+
+        function deleteTodo(id) {
+            if (!confirm('确定要删除这个待办事项吗？')) {
+                return;
+            }
+
+            fetch(`${API_URL}/${id}`, {
+                method: 'DELETE'
+            })
+            .then(() => {
+                selectedTodos.delete(id);
+                updateBatchActions();
+                currentPage = 0;
+                loadTodos();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('删除失败');
+            });
+        }
+
+        function toggleComplete(id) {
+            fetch(`${API_URL}/${id}/toggle`, {
+                method: 'PUT'
+            })
+            .then(response => response.json())
+            .then(() => loadTodos())
+            .catch(error => {
+                console.error('Error:', error);
+                alert('更新失败');
+                loadTodos();
+            });
+        }
+
+        function startEdit(id, title) {
+            const item = document.querySelector(`.todo-item[data-id="${id}"]`);
+            const text = item.querySelector('.todo-text');
+            const editInput = item.querySelector('.edit-input');
+            const editBtn = item.querySelector('.edit-btn');
+            const saveBtn = item.querySelector('.save-btn');
+            const cancelBtn = item.querySelector('.cancel-btn');
+
+            text.style.display = 'none';
+            editInput.classList.add('active');
+            editInput.focus();
+            editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+            editBtn.style.display = 'none';
+            saveBtn.classList.add('active');
+            cancelBtn.classList.add('active');
+        }
+
+        function saveEdit(id) {
+            const item = document.querySelector(`.todo-item[data-id="${id}"]`);
+            const editInput = item.querySelector('.edit-input');
+            const newTitle = editInput.value.trim();
+
+            if (!newTitle) {
+                alert('请输入待办事项内容');
+                return;
+            }
+
+            const todoJson = JSON.stringify({ title: newTitle });
+            const encryptedData = SM4.encrypt(todoJson, SM4_KEY);
+
+            fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ data: encryptedData })
+            })
+            .then(response => response.json())
+            .then(() => loadTodos())
+            .catch(error => {
+                console.error('Error:', error);
+                alert('更新失败');
+            });
+        }
+
+        function cancelEdit(id, originalTitle) {
+            loadTodos();
+        }
+
+        function toggleSelection(id) {
+            if (selectedTodos.has(id)) {
+                selectedTodos.delete(id);
+            } else {
+                selectedTodos.add(id);
+            }
+            updateBatchActions();
+            loadTodos();
+        }
+
+        function toggleSelectAll() {
+            const selectAllCheckbox = document.getElementById('selectAll');
+
+            if (selectAllCheckbox.checked) {
+                allTodos.forEach(todo => selectedTodos.add(todo.id));
+            } else {
+                selectedTodos.clear();
+            }
+
+            updateBatchActions();
+            loadTodos();
+        }
+
+        function updateBatchActions() {
+            const batchActions = document.getElementById('batchActions');
+            const selectedCount = document.getElementById('selectedCount');
+
+            if (selectedTodos.size > 0) {
+                batchActions.classList.add('show');
+                selectedCount.textContent = selectedTodos.size;
+            } else {
+                batchActions.classList.remove('show');
+            }
+        }
+
+        function clearSelection() {
+            selectedTodos.clear();
+            updateBatchActions();
+            loadTodos();
+        }
+
+        function batchDelete() {
+            if (selectedTodos.size === 0) {
+                alert('请先选择要删除的待办事项');
+                return;
+            }
+
+            if (!confirm(`确定要删除选中的 ${selectedTodos.size} 个待办事项吗？`)) {
+                return;
+            }
+
+            const ids = Array.from(selectedTodos);
+
+            fetch(API_URL, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(ids)
+            })
+            .then(() => {
+                selectedTodos.clear();
+                updateBatchActions();
+                currentPage = 0;
+                loadTodos();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('批量删除失败');
+            });
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                addTodo();
+            }
+        }
+
+        function formatDateTime(dateTimeStr) {
+            if (!dateTimeStr) return '-';
+            const date = new Date(dateTimeStr);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        loadTodos();
+    </script>
+</body>
+</html>
